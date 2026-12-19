@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Поездка к ловушкам</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Поездка">
+<meta name="theme-color" content="#141414">
+<meta name="description" content="Пошаговый чек-лист для съёмочной поездки: один крупный текущий шаг в рамке видоискателя, три сделанных пункта сверху и три следующих снизу. Кнопка Готово сдвигает список, стрелка возвращает назад. Тёмный экран с красной точкой записи, как у камеры.">
+<style>
+:root{color-scheme:dark;--bg:#141414;--ink:#f2f2f2;--gray:#f2f2f2b3;--muted:#f2f2f280;--track:#f2f2f226;--red:#ff5a4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Inter",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+</head>
+<body>
+<style>
+main{min-height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+header{display:flex;align-items:center;gap:12px;min-height:44px}
+.rec{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--gray);font-size:15px;flex:1}
+.rec::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--red);flex:none;animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.25}}
+.icon{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--gray)}
+.icon:disabled{opacity:.3;cursor:default}
+.icon svg{width:24px;height:24px}
+.bar{height:6px;border-radius:3px;background:var(--track);margin:6px 0 18px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:3px;transition:width .3s}
+</style>
+<main>
+<header>
+  <div class="rec" id="rec">Поездка</div>
+  <button class="icon" id="back" aria-label="Назад на шаг" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+</header>
+<div class="bar"><i id="fill" style="width:0"></i></div>
+
+<style>
+#list{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.row{display:grid;grid-template-columns:28px 1fr 24px;align-items:center;gap:8px;min-height:44px;font-size:16px;color:var(--gray);width:100%;text-align:start;padding:0}
+.row b{font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.row.past{color:var(--muted)}
+.row svg{width:20px;height:20px;color:var(--muted)}
+.row.ghost{visibility:hidden}
+.now{position:relative;padding:22px 14px;margin:10px -14px;min-height:132px;display:flex;align-items:center}
+.now::before,.now::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+   linear-gradient(var(--ink),var(--ink)) top left/18px 2px,linear-gradient(var(--ink),var(--ink)) top left/2px 18px,
+   linear-gradient(var(--ink),var(--ink)) top right/18px 2px,linear-gradient(var(--ink),var(--ink)) top right/2px 18px,
+   linear-gradient(var(--ink),var(--ink)) bottom left/18px 2px,linear-gradient(var(--ink),var(--ink)) bottom left/2px 18px,
+   linear-gradient(var(--ink),var(--ink)) bottom right/18px 2px,linear-gradient(var(--ink),var(--ink)) bottom right/2px 18px;
+  background-repeat:no-repeat}
+.now::after{display:none}
+.now h1{margin:0;font-size:clamp(28px,8vw,40px);line-height:1.1;font-weight:700;letter-spacing:-.01em}
+.now small{position:absolute;right:14px;top:-10px;font-size:13px;color:var(--red);font-weight:600;background:var(--bg);padding:0 6px}
+.slide{animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.down{animation:dn .28s ease-out}
+@keyframes dn{from{transform:translateY(-24px);opacity:.4}to{transform:none;opacity:1}}
+</style>
+<section id="list" aria-live="polite"></section>
+
+<style>
+footer{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.main{height:60px;border-radius:30px;background:var(--ink);color:var(--bg);font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}
+.main:active{transform:scale(.98)}
+.main svg{width:22px;height:22px}
+.quiet{height:44px;font-size:15px;color:var(--muted)}
+.quiet.armed{color:var(--red);font-weight:600}
+.note{font-size:13px;color:var(--muted);text-align:center;min-height:18px}
+</style>
+<footer>
+  <button class="main" id="go"></button>
+  <button class="quiet" id="reset">Начать поездку заново</button>
+  </footer>
+</main>
+
+<script>
+{
+const STEPS=["Почистить карту телефона","Очистить карту Osmo","Зарядить телефон","Зарядить Osmo","Зарядить повербанк","Зарядить микрофоны","Зарядить батареи для ловушек","Зарядить лампу","Сложить Osmo","Сложить повербанк","Сложить микрофоны","Сложить штатив","Сложить батареи для ловушек","Сложить сменные карты для ловушек","Сложить лампу","Снимаем?","План на поездку","Ловушка 1: подойти со штативом, телефоном и микрофонами","Ловушка 2: подойти со штативом, телефоном и микрофонами","Ловушка 3: подойти со штативом, телефоном и микрофонами","Ловушка 4: подойти со штативом, телефоном и микрофонами","Итог в машине с лампой","Скинуть материалы с телефона","Скинуть материалы с Osmo","Монтаж","Улучшения: музыка, звуки, вставки, мемы, тексты, счётчики"];
+const N=STEPS.length,KEY="trip-checklist-at",$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+let at=0,armed=null;
+try{const v=+localStorage.getItem(KEY);if(v>=0&&v<=N)at=v}catch(e){}
+
+function span(){const S=6,nextAvail=Math.max(0,N-1-at),pn=Math.min(at,Math.max(3,S-nextAvail));return[pn,Math.min(nextAvail,S-pn)]}
+function row(i,kind){
+  if(i<0||i>=N)return'<div class="row ghost"></div>';
+  return kind==="past"
+    ?`<button class="row past" data-i="${i}" aria-label="Вернуться к шагу ${i+1}"><b>${i+1}</b><span>${esc(STEPS[i])}</span>${CHECK}</button>`
+    :`<div class="row"><b>${i+1}</b><span>${esc(STEPS[i])}</span><span></span></div>`;
+}
+function render(dir){
+  const done=at>=N,[pn,nn]=span();
+  let h="";
+  for(let i=at-pn;i<at;i++)h+=row(i,"past");
+  h+=`<div class="now"><small>${done?"":"сейчас"}</small><h1>${done?"Всё сделано":esc(STEPS[at])}</h1></div>`;
+  for(let i=at+1;i<=at+nn;i++)h+=row(i,"next");
+  const L=$("list");L.innerHTML=h;
+  if(dir){L.classList.remove("slide","down");void L.offsetWidth;L.classList.add(dir>0?"slide":"down")}
+  $("rec").textContent=done?"Поездка · все шаги готовы":`Поездка · шаг ${at+1} из ${N}`;
+  $("fill").style.width=(at/N*100)+"%";
+  $("back").disabled=at===0;
+  $("go").innerHTML=done
+    ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Новая поездка'
+    :CHECK.replace('stroke-width="2"','stroke-width="2.6"')+"Готово";
+  $("reset").hidden=done||at===0;
+  disarm();
+}
+function setAt(v){const d=Math.sign(v-at);at=Math.max(0,Math.min(N,v));try{localStorage.setItem(KEY,at)}catch(e){}render(d)}
+function disarm(){clearTimeout(armed);armed=null;$("reset").classList.remove("armed");$("reset").textContent="Начать поездку заново"}
+
+$("go").addEventListener("click",()=>setAt(at>=N?0:at+1));
+$("back").addEventListener("click",()=>at>0&&setAt(at-1));
+$("list").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b)setAt(+b.dataset.i)});
+$("reset").addEventListener("click",()=>{
+  if(armed){setAt(0);return}
+  $("reset").classList.add("armed");$("reset").textContent="Точно? Нажми ещё раз";
+  armed=setTimeout(disarm,4000);
+});
+render(0);
+
+}
+</script>
+</body>
+</html>
